@@ -135,7 +135,7 @@
         <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
           <div class="flex items-center justify-between">
             <h2 class="text-base font-bold text-slate-900">Log Weekly Report</h2>
-            <span class="text-xs text-slate-500">Mon–Sun week</span>
+            <span class="text-xs text-slate-500">Month-split (1st–end)</span>
           </div>
 
           <div>
@@ -204,7 +204,7 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    <th class="py-2.5 px-3">Week (Mon–Sun)</th>
+                    <th class="py-2.5 px-3">Period</th>
                     <th class="py-2.5 px-3">Quarter / Month</th>
                     <th class="py-2.5 px-3 text-right">Days</th>
                     <th class="py-2.5 px-3 text-right">wRVU / Day</th>
@@ -560,18 +560,32 @@
       setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
     }
 
-    function getWeekStart(dateStr) {
+    function getPeriodBounds(dateStr) {
       const d = new Date(dateStr + 'T12:00:00');
+      const yr = d.getFullYear();
+      const mo = d.getMonth();
       const day = d.getDay();
       const diff = (day === 0 ? -6 : 1 - day);
-      d.setDate(d.getDate() + diff);
-      return d.toISOString().slice(0, 10);
+      const mon = new Date(d);
+      mon.setDate(d.getDate() + diff);
+      const sun = new Date(mon);
+      sun.setDate(mon.getDate() + 6);
+      const monthFirst = new Date(yr, mo, 1, 12, 0, 0);
+      const monthLast = new Date(yr, mo + 1, 0, 12, 0, 0);
+      const start = mon < monthFirst ? monthFirst : mon;
+      const end = sun > monthLast ? monthLast : sun;
+      return {
+        weekStart: start.toISOString().slice(0, 10),
+        weekEnd: end.toISOString().slice(0, 10)
+      };
     }
 
-    function getWeekEnd(weekStartStr) {
-      const d = new Date(weekStartStr + 'T12:00:00');
-      d.setDate(d.getDate() + 6);
-      return d.toISOString().slice(0, 10);
+    function getWeekStart(dateStr) {
+      return getPeriodBounds(dateStr).weekStart;
+    }
+
+    function getWeekEnd(dateStr) {
+      return getPeriodBounds(dateStr).weekEnd;
     }
 
     function getFiscalYearBounds(refDateStr = TODAY_STR) {

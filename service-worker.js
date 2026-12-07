@@ -1,4 +1,4 @@
-const CACHE_NAME = 'weekly-wrvu-v1';
+const CACHE_NAME = 'weekly-wrvu-v2';
 const APP_SHELL = [
   './',
   './index.html',
