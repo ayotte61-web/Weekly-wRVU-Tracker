@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly wRVU &amp; Bonus Tracker</title>
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Weekly wRVU" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="trending-up" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">Weekly wRVU &amp; Bonus Tracker</h1>
+          <p class="text-xs text-slate-500 truncate">Employer-reported weekly wRVUs &amp; quarterly bonus projections</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnOpenDriveSync" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition" title="Google Drive Sync">
+          <span id="driveStatusDot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          <i data-lucide="cloud" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span class="hidden md:inline">Drive Sync</span>
+        </button>
+        <button id="btnOpenBackup" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition" title="JSON Backup &amp; Restore">
+          <i data-lucide="archive" class="w-3.5 h-3.5 text-teal-600"></i>
+          <span class="hidden md:inline">Backup</span>
+        </button>
+        <button id="btnOpenImport" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-slate-600"></i>
+          <span class="hidden sm:inline">Import CSV</span>
+        </button>
+        <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-slate-600"></i>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Tiers &amp; Rate</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-100 flex items-center gap-1">
+      <button type="button" data-tab="tracker" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-teal-600 text-teal-700 whitespace-nowrap">
+        Weekly Log &amp; Bonus
+      </button>
+      <button type="button" data-tab="projections" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap">
+        Salary Projections
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span id="kpiQtrTitle">Current Quarter wRVUs</span>
+          <i data-lucide="award" class="w-4 h-4 text-teal-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiQtrWrvu" class="text-2xl font-bold text-slate-900 tabular-nums">0.00</span>
+          <span id="kpiQtrBonus" class="text-xs font-medium text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full tabular-nums">$0 bonus</span>
+        </div>
+        <div class="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+          <div id="kpiQtrProgress" class="bg-teal-600 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="kpiQtrLabel" class="mt-1.5 text-xs text-slate-500 tabular-nums">1,418.49 to bonus threshold</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Weekly Average</span>
+          <i data-lucide="bar-chart-2" class="w-4 h-4 text-indigo-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiAvgWeekly" class="text-2xl font-bold text-slate-900 tabular-nums">0.00</span>
+          <span id="kpiWeeksLogged" class="text-xs text-slate-500 tabular-nums">0 weeks</span>
+        </div>
+        <p id="kpiAvgDaily" class="mt-3 text-xs text-slate-500 tabular-nums">0.00 wRVU / clinic day</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span>Pace Needed (Rest of Qtr)</span>
+          <i data-lucide="target" class="w-4 h-4 text-amber-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiPaceNeeded" class="text-2xl font-bold text-slate-900 tabular-nums">0.00</span>
+          <span class="text-xs text-slate-500">wRVU / wk</span>
+        </div>
+        <p id="kpiPaceTarget" class="mt-3 text-xs text-slate-500 tabular-nums">To reach next tier in remaining weeks</p>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+          <span id="kpiFyTitle">Fiscal Year Total</span>
+          <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiFyWrvu" class="text-2xl font-bold text-slate-900 tabular-nums">0.00</span>
+          <span id="kpiFyBonus" class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full tabular-nums">$0 bonus</span>
+        </div>
+        <p id="kpiFySubtitle" class="mt-3 text-xs text-slate-500 tabular-nums">Oct 1 – Sep 30 cumulative</p>
+      </div>
+    </section>
+
+    <!-- VIEW 1: WEEKLY LOG & BONUS -->
+    <section id="view-tracker" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Log Weekly Report Form -->
+        <div class="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">Log Weekly Report</h2>
+            <span class="text-xs text-slate-500">Mon–Sun week</span>
+          </div>
+
+          <div>
+            <label for="inputWeekDate" class="block text-xs font-medium text-slate-700 mb-1">Any Date in That Week</label>
+            <input id="inputWeekDate" type="date" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="inputWeeklyWrvu" class="block text-xs font-medium text-slate-700 mb-1">Employer wRVUs</label>
+              <input id="inputWeeklyWrvu" type="number" step="0.01" min="0" placeholder="e.g. 118.50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label for="inputClinicDays" class="block text-xs font-medium text-slate-700 mb-1">Clinic Days</label>
+              <input id="inputClinicDays" type="number" step="0.5" min="0.5" max="7" value="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+
+          <div>
+            <label for="inputWeekNote" class="block text-xs font-medium text-slate-700 mb-1">Note (optional)</label>
+            <input id="inputWeekNote" type="text" placeholder="e.g. Admin report 12/04, PTO day" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <button id="btnLogWeek" type="button" class="w-full py-2.5 px-4 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 transition shadow-sm flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Save Weekly Report</span>
+          </button>
+
+          <!-- Weekly Trend Mini Chart -->
+          <div class="pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700">Weekly Trend vs. Base Pace</span>
+              <span class="text-[11px] text-slate-400">~109.1/wk = 40%</span>
+            </div>
+            <div class="relative h-48">
+              <canvas id="weeklyChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Weekly Table + Quarterly & Monthly Summaries -->
+        <div class="lg:col-span-8 space-y-6">
+          <!-- Weekly Log Table -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Employer-Reported Weekly Log</h2>
+                <p class="text-xs text-slate-500">Edit any week's wRVUs inline; automatically rolls up into months &amp; quarters</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="filterRange" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <option value="all">All Dates</option>
+                  <option value="quarter">Current Quarter</option>
+                  <option value="fy">Fiscal Year (Oct 1+)</option>
+                </select>
+                <button id="btnLoadSample" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">
+                  Load Sample Qtr
+                </button>
+                <button id="btnClearAll" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white text-rose-600 border border-slate-200 hover:bg-rose-50 transition">
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-2.5 px-3">Week (Mon–Sun)</th>
+                    <th class="py-2.5 px-3">Quarter / Month</th>
+                    <th class="py-2.5 px-3 text-right">Days</th>
+                    <th class="py-2.5 px-3 text-right">wRVU / Day</th>
+                    <th class="py-2.5 px-3 text-right">Employer wRVU</th>
+                    <th class="py-2.5 px-3 text-right"></th>
+                  </tr>
+                </thead>
+                <tbody id="weeklyTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+            <div id="emptyState" class="p-8 text-center space-y-2 hidden">
+              <p class="text-sm font-medium text-slate-700">No weekly reports logged yet.</p>
+              <p class="text-xs text-slate-500">Add a weekly total on the left or click <strong>Load Sample Qtr</strong> to test your quarterly bonus tracker.</p>
+            </div>
+          </div>
+
+          <!-- Quarterly & Monthly Rollups -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Quarterly Bonus Summary (FY Oct 1)</h3>
+              <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      <th class="py-2 px-2.5">Quarter</th>
+                      <th class="py-2 px-2.5 text-right">wRVUs</th>
+                      <th class="py-2 px-2.5 text-right">Rate</th>
+                      <th class="py-2 px-2.5 text-right">Est. Bonus</th>
+                    </tr>
+                  </thead>
+                  <tbody id="quarterlySummaryBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Monthly Totals</h3>
+              <div class="overflow-x-auto border border-slate-200 rounded-lg">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                      <th class="py-2 px-2.5">Month</th>
+                      <th class="py-2 px-2.5 text-right">Weeks</th>
+                      <th class="py-2 px-2.5 text-right">Total wRVUs</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monthlySummaryBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SALARY PROJECTIONS -->
+    <section id="view-projections" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Salary &amp; Bonus Projections</h2>
+            <p class="text-xs text-slate-500">Model your estimated quarterly bonus and total annual compensation</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-lg">
+            <button type="button" data-proj-basis="daily" class="proj-basis-btn py-1.5 px-2 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition">Daily</button>
+            <button type="button" data-proj-basis="weekly" class="proj-basis-btn py-1.5 px-2 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Weekly</button>
+            <button type="button" data-proj-basis="monthly" class="proj-basis-btn py-1.5 px-2 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Monthly</button>
+          </div>
+
+          <div>
+            <label id="projPaceLabel" for="projPaceInput" class="block text-xs font-medium text-slate-700 mb-1">Estimated wRVUs per Clinic Day</label>
+            <input id="projPaceInput" type="number" step="0.5" min="0" value="28" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="projDaysPerWeek" class="block text-xs font-medium text-slate-700 mb-1">Clinic Days / Wk</label>
+              <input id="projDaysPerWeek" type="number" step="0.5" min="1" max="7" value="4" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+            </div>
+            <div>
+              <label for="projWeeksPerYear" class="block text-xs font-medium text-slate-700 mb-1">Work Weeks / Yr</label>
+              <input id="projWeeksPerYear" type="number" step="1" min="1" max="52" value="48" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+            </div>
+            <div>
+              <label for="projBaseSalary" class="block text-xs font-medium text-slate-700 mb-1">Base Salary ($)</label>
+              <input id="projBaseSalary" type="number" step="1000" min="0" value="275000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+            </div>
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Quick Scenarios</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="btnProjUseCurrent" class="px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">Use Current Weekly Pace</button>
+              <button type="button" data-proj-qtr="1418.49" class="proj-preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200">40% Base</button>
+              <button type="button" data-proj-qtr="1522.56" class="proj-preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200">50% Tier</button>
+              <button type="button" data-proj-qtr="1625.13" class="proj-preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200">60% Tier</button>
+              <button type="button" data-proj-qtr="1814.25" class="proj-preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200">75% Tier</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-xs font-medium text-slate-500">Projected Quarterly wRVUs</p>
+              <p id="projQtrWrvu" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">0.00</p>
+              <p id="projAnnualWrvu" class="text-xs text-slate-500 mt-1 tabular-nums">0 / year</p>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-xs font-medium text-slate-500">Est. Quarterly Bonus</p>
+              <p id="projQtrBonus" class="text-2xl font-bold text-teal-700 mt-1 tabular-nums">$0</p>
+              <p id="projAnnualBonus" class="text-xs text-slate-500 mt-1 tabular-nums">$0 / year</p>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-xs font-medium text-slate-500">Projected Total Salary</p>
+              <p id="projTotalSalary" class="text-2xl font-bold text-indigo-700 mt-1 tabular-nums">$275,000</p>
+              <p id="projEffRate" class="text-xs text-slate-500 mt-1 tabular-nums">$0.00 / wRVU overall</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Quarterly Bonus Breakdown by Tier</h3>
+              <p class="text-xs text-slate-500">How your projected quarterly wRVUs fill each marginal bracket</p>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-2 px-3">Bracket Range</th>
+                    <th class="py-2 px-3 text-right">Rate</th>
+                    <th class="py-2 px-3 text-right">wRVUs in Tier</th>
+                    <th class="py-2 px-3 text-right">Quarterly Bonus</th>
+                  </tr>
+                </thead>
+                <tbody id="projTierBreakdownBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="modalSettings" class="fixed inset-0 z-40 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Quarterly Bonus Tiers &amp; Rate</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-lg">
+        <button id="btnModeFlat" type="button" class="py-1.5 px-3 rounded-md text-xs font-semibold transition">Flat $/wRVU</button>
+        <button id="btnModeTiered" type="button" class="py-1.5 px-3 rounded-md text-xs font-semibold transition">Quarterly Bonus Tiers</button>
+      </div>
+
+      <div id="panelFlatRate">
+        <label for="settingRate" class="block text-xs font-medium text-slate-700 mb-1">Flat $/wRVU Rate ($)</label>
+        <input id="settingRate" type="number" step="0.50" min="0" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+      </div>
+
+      <div id="panelTieredRate" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="block text-xs font-semibold text-slate-800">Quarterly Marginal Brackets (Q1 Oct, Q2 Jan, Q3 Apr, Q4 Jul)</span>
+            <p class="text-[11px] text-slate-500">Base threshold rate is $0.00. Leave final "Up To" blank.</p>
+          </div>
+          <button id="btnAddTier" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100">+ Add Tier</button>
+        </div>
+        <div class="border border-slate-200 rounded-lg overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-2 px-2.5">From (wRVU)</th>
+                <th class="py-2 px-2.5">Up To (wRVU)</th>
+                <th class="py-2 px-2.5">Rate ($/wRVU)</th>
+                <th class="py-2 px-2"></th>
+              </tr>
+            </thead>
+            <tbody id="tierRowsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="close-modal px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button id="btnSaveSettings" type="button" class="px-4 py-2 text-sm font-semibold bg-teal-600 text-white rounded-lg hover:bg-teal-700">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Drive Sync Modal -->
+  <div id="modalDriveSync" class="fixed inset-0 z-40 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-indigo-600"></i>
+          <h3 class="text-base font-bold text-slate-900">Google Drive Sync</h3>
+        </div>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-600">Syncs <code class="bg-slate-100 px-1 rounded">wrvu_weekly_sync.json</code> in your Google Drive between your phone and computer.</p>
+      <div>
+        <label for="driveClientIdInput" class="block text-xs font-medium text-slate-700 mb-1">Google OAuth Client ID</label>
+        <input id="driveClientIdInput" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono" />
+      </div>
+      <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-slate-700">Status:</span>
+          <span id="driveModalStatusText" class="font-medium text-slate-500">Not connected</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500">Last synced:</span>
+          <span id="driveLastSyncText" class="text-slate-700 tabular-nums">Never</span>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <button id="btnDriveConnect" type="button" class="w-full py-2.5 px-4 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">Sign in with Google &amp; Sync</button>
+        <div id="driveConnectedActions" class="hidden grid grid-cols-2 gap-2">
+          <button id="btnDrivePush" type="button" class="py-2 px-3 rounded-lg bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 transition">Push Local → Drive</button>
+          <button id="btnDrivePull" type="button" class="py-2 px-3 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 transition">Pull Drive → Device</button>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600 pt-1">
+          <input id="chkDriveAutoSync" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+          <span>Auto-push changes to Drive while signed in</span>
+        </label>
+      </div>
+      <div class="flex justify-end">
+        <button type="button" class="close-modal px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Backup & Restore Modal -->
+  <div id="modalBackup" class="fixed inset-0 z-40 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Full Backup &amp; Restore (JSON)</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-3.5 rounded-lg bg-teal-50/60 border border-teal-200 space-y-2">
+        <div class="text-xs font-semibold text-teal-950">Download Full Backup</div>
+        <button id="btnDownloadBackup" type="button" class="w-full py-2 px-3 rounded-lg bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700 transition">Download Backup (.json)</button>
+      </div>
+      <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
+        <div class="text-xs font-semibold text-slate-900">Restore from Backup File</div>
+        <input id="restoreFileInput" type="file" accept=".json,application/json" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-200 file:text-slate-800" />
+        <button id="btnRestoreBackup" type="button" class="w-full py-2 px-3 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">Restore Selected Backup</button>
+      </div>
+      <div class="flex justify-end">
+        <button type="button" class="close-modal px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import CSV Modal -->
+  <div id="modalImport" class="fixed inset-0 z-40 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Import Weekly Reports CSV</h3>
+        <button type="button" class="close-modal text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-600">Columns: <code class="bg-slate-100 px-1 rounded">Week_Of,Employer_wRVU,Clinic_Days,Note</code></p>
+      <input id="importFileInput" type="file" accept=".csv,.txt" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700" />
+      <textarea id="importCsvText" rows="5" placeholder="2026-11-23,118.40,4,Admin week 1&#10;2026-11-30,124.90,4,Admin week 2" class="w-full rounded-lg border border-slate-300 p-2.5 text-xs font-mono"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="close-modal px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button id="btnRunImport" type="button" class="px-4 py-2 text-sm font-semibold bg-teal-600 text-white rounded-lg hover:bg-teal-700">Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Clear Modal -->
+  <div id="modalConfirmClear" class="fixed inset-0 z-40 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+      <h3 class="text-base font-bold text-slate-900">Clear All Weekly Reports?</h3>
+      <p class="text-xs text-slate-600">This removes all weekly logs from this browser. Export CSV or JSON first for a backup.</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="close-modal px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button id="btnConfirmClear" type="button" class="px-4 py-2 text-sm font-semibold bg-rose-600 text-white rounded-lg hover:bg-rose-700">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_WEEKS = 'pc_weekly_only_reports_v1';
+    const STORAGE_KEY_SETTINGS = 'pc_weekly_only_settings_v1';
+    const STORAGE_KEY_DRIVE_CID = 'pc_weekly_only_gdrive_cid_v1';
+    const STORAGE_KEY_DRIVE_SYNC = 'pc_weekly_only_gdrive_sync_v1';
+    const STORAGE_KEY_LOCAL_MOD = 'pc_weekly_only_local_mod_v1';
+
+    const TODAY_STR = new Date().toISOString().slice(0, 10);
+
+    let state = {
+      weeks: [], // { weekStart, weekEnd, wrvu, days, note }
+      settings: {
+        ratePerWrvu: 45.50,
+        compMode: 'tiered',
+        tiers: [
+          { max: 1418.49, rate: 0.00 },
+          { max: 1522.56, rate: 45.50 },
+          { max: 1625.13, rate: 50.75 },
+          { max: 1814.25, rate: 51.00 },
+          { max: null, rate: 51.50 }
+        ]
+      },
+      filterRange: 'all',
+      projBasis: 'daily',
+      activeTab: 'tracker'
+    };
+
+    let weeklyChartInstance = null;
+    let driveAccessToken = null;
+    let driveFileId = null;
+    let driveAutoTimer = null;
+
+    function loadState() {
+      try {
+        const sWeeks = localStorage.getItem(STORAGE_KEY_WEEKS);
+        if (sWeeks) state.weeks = JSON.parse(sWeeks);
+        const sSet = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (sSet) state.settings = { ...state.settings, ...JSON.parse(sSet) };
+      } catch (e) {}
+    }
+
+    function markModified(skipPush = false) {
+      try { localStorage.setItem(STORAGE_KEY_LOCAL_MOD, new Date().toISOString()); } catch (e) {}
+      if (!skipPush && driveAccessToken && document.getElementById('chkDriveAutoSync')?.checked) {
+        clearTimeout(driveAutoTimer);
+        driveAutoTimer = setTimeout(() => pushToDrive(true), 1500);
+      }
+    }
+
+    function saveWeeks(skipPush = false) {
+      try { localStorage.setItem(STORAGE_KEY_WEEKS, JSON.stringify(state.weeks)); } catch (e) {}
+      markModified(skipPush);
+    }
+
+    function saveSettings(skipPush = false) {
+      try { localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings)); } catch (e) {}
+      markModified(skipPush);
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-600 text-white' : type === 'success' ? 'bg-teal-700 text-white' : 'bg-slate-900 text-white';
+      el.className = `${colors} px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium pointer-events-auto transition-opacity duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function getWeekStart(dateStr) {
+      const d = new Date(dateStr + 'T12:00:00');
+      const day = d.getDay();
+      const diff = (day === 0 ? -6 : 1 - day);
+      d.setDate(d.getDate() + diff);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getWeekEnd(weekStartStr) {
+      const d = new Date(weekStartStr + 'T12:00:00');
+      d.setDate(d.getDate() + 6);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getFiscalYearBounds(refDateStr = TODAY_STR) {
+      const [yr, mo] = refDateStr.split('-').map(Number);
+      const startYear = mo >= 10 ? yr : yr - 1;
+      return { label: `FY${String(startYear + 1).slice(-2)}`, start: `${startYear}-10-01`, end: `${startYear + 1}-09-30` };
+    }
+
+    function getFiscalQuarterBounds(refDateStr = TODAY_STR) {
+      const [yr, mo] = refDateStr.split('-').map(Number);
+      const fyStartYear = mo >= 10 ? yr : yr - 1;
+      const fyLabel = `FY${String(fyStartYear + 1).slice(-2)}`;
+      if (mo >= 10) return { key: `${fyLabel}-Q1`, label: `${fyLabel} Q1`, rangeLabel: 'Oct–Dec', start: `${yr}-10-01`, end: `${yr}-12-31` };
+      if (mo <= 3) return { key: `${fyLabel}-Q2`, label: `${fyLabel} Q2`, rangeLabel: 'Jan–Mar', start: `${yr}-01-01`, end: `${yr}-03-31` };
+      if (mo <= 6) return { key: `${fyLabel}-Q3`, label: `${fyLabel} Q3`, rangeLabel: 'Apr–Jun', start: `${yr}-04-01`, end: `${yr}-06-30` };
+      return { key: `${fyLabel}-Q4`, label: `${fyLabel} Q4`, rangeLabel: 'Jul–Sep', start: `${yr}-07-01`, end: `${yr}-09-30` };
+    }
+
+    function calculateMarginalComp(wrvuTotal, tiers) {
+      const sorted = [...(tiers || [])].sort((a, b) => {
+        if (a.max === null || a.max === '') return 1;
+        if (b.max === null || b.max === '') return -1;
+        return Number(a.max) - Number(b.max);
+      });
+      if (sorted.length === 0) return { comp: 0, tierNum: 1, rate: 0, toNext: null, nextTarget: null };
+      let remaining = Math.max(0, wrvuTotal);
+      let prevMax = 0;
+      let comp = 0;
+      let currentTierIdx = 0;
+      let currentRate = Number(sorted[0].rate) || 0;
+      let toNext = null;
+      let nextTarget = null;
+      for (let i = 0; i < sorted.length; i++) {
+        const t = sorted[i];
+        const tMax = (t.max === null || t.max === '' || Number.isNaN(Number(t.max))) ? null : Number(t.max);
+        const tRate = Math.max(0, Number(t.rate) || 0);
+        const span = tMax === null ? Infinity : Math.max(0, tMax - prevMax);
+        const inTier = Math.min(remaining, span);
+        comp += inTier * tRate;
+        remaining -= inTier;
+        if (wrvuTotal >= prevMax) {
+          currentTierIdx = i;
+          currentRate = tRate;
+          toNext = tMax !== null ? Math.max(0, tMax - wrvuTotal) : null;
+          nextTarget = tMax;
+        }
+        if (tMax !== null) prevMax = tMax;
+      }
+      return { comp, tierNum: currentTierIdx + 1, rate: currentRate, toNext, nextTarget };
+    }
+
+    function getQuarterStats(refDateStr = TODAY_STR) {
+      const q = getFiscalQuarterBounds(refDateStr);
+      const qWeeks = state.weeks.filter(w => w.weekStart >= q.start && w.weekStart <= q.end);
+      const qWrvu = qWeeks.reduce((s, w) => s + (Number(w.wrvu) || 0), 0);
+      if (state.settings.compMode === 'tiered') {
+        return { ...q, qWrvu, ...calculateMarginalComp(qWrvu, state.settings.tiers), isTiered: true };
+      }
+      const rate = Math.max(0, Number(state.settings.ratePerWrvu) || 0);
+      return { ...q, qWrvu, comp: qWrvu * rate, tierNum: 1, rate, toNext: null, nextTarget: null, isTiered: false };
+    }
+
+    function getFilteredWeeks() {
+      const fy = getFiscalYearBounds(TODAY_STR);
+      const q = getFiscalQuarterBounds(TODAY_STR);
+      return state.weeks.filter(w => {
+        if (state.filterRange === 'quarter') return w.weekStart >= q.start && w.weekStart <= q.end;
+        if (state.filterRange === 'fy') return w.weekStart >= fy.start && w.weekStart <= fy.end;
+        return true;
+      }).sort((a, b) => b.weekStart.localeCompare(a.weekStart));
+    }
+
+    function renderAll() {
+      const filtered = getFilteredWeeks();
+      const qStats = getQuarterStats(TODAY_STR);
+      const baseTier = (state.settings.tiers?.[0]?.max) ? Number(state.settings.tiers[0].max) : 1418.49;
+      const qPct = baseTier > 0 ? Math.min(100, (qStats.qWrvu / baseTier) * 100) : 0;
+
+      document.getElementById('kpiQtrTitle').textContent = `${qStats.label} (${qStats.rangeLabel})`;
+      document.getElementById('kpiQtrWrvu').textContent = qStats.qWrvu.toFixed(2);
+      document.getElementById('kpiQtrBonus').textContent = `$${Math.round(qStats.comp).toLocaleString()} bonus`;
+      document.getElementById('kpiQtrProgress').style.width = `${qPct.toFixed(1)}%`;
+      document.getElementById('kpiQtrLabel').textContent = qStats.isTiered
+        ? (qStats.toNext !== null
+          ? `${qStats.toNext.toFixed(1)} wRVU to ${qStats.rate === 0 ? 'bonus' : 'next tier'} (${qStats.rate === 0 ? '$0' : '$' + qStats.rate.toFixed(2) + '/wRVU'})`
+          : `Top tier ($${qStats.rate.toFixed(2)}/wRVU)`)
+        : `Flat rate: $${qStats.rate.toFixed(2)}/wRVU`;
+
+      const totalFilteredWrvu = filtered.reduce((s, w) => s + (Number(w.wrvu) || 0), 0);
+      const totalDays = filtered.reduce((s, w) => s + (Number(w.days) || 4), 0);
+      const avgWk = filtered.length > 0 ? totalFilteredWrvu / filtered.length : 0;
+      const avgDay = totalDays > 0 ? totalFilteredWrvu / totalDays : 0;
+      document.getElementById('kpiAvgWeekly').textContent = avgWk.toFixed(2);
+      document.getElementById('kpiWeeksLogged').textContent = `${filtered.length} week${filtered.length === 1 ? '' : 's'}`;
+      document.getElementById('kpiAvgDaily').textContent = `${avgDay.toFixed(2)} wRVU / clinic day`;
+
+      // Remaining weeks in current quarter
+      const todayMs = new Date(TODAY_STR + 'T12:00:00').getTime();
+      const qEndMs = new Date(qStats.end + 'T12:00:00').getTime();
+      const remWeeks = Math.max(1, Math.ceil((qEndMs - todayMs) / (1000 * 60 * 60 * 24 * 7)));
+      const remNeeded = qStats.toNext !== null ? qStats.toNext : 0;
+      const paceNeeded = remNeeded / remWeeks;
+      document.getElementById('kpiPaceNeeded').textContent = paceNeeded.toFixed(2);
+      document.getElementById('kpiPaceTarget').textContent = remNeeded > 0
+        ? `Over ~${remWeeks} wk${remWeeks === 1 ? '' : 's'} left to hit ${qStats.nextTarget}`
+        : `Above ${qStats.rate === 0 ? 'base' : 'current'} target for ${qStats.label}`;
+
+      // Fiscal Year summary
+      const fy = getFiscalYearBounds(TODAY_STR);
+      const fyWeeks = state.weeks.filter(w => w.weekStart >= fy.start && w.weekStart <= fy.end);
+      const fyWrvu = fyWeeks.reduce((s, w) => s + (Number(w.wrvu) || 0), 0);
+      const qKeys = new Set(fyWeeks.map(w => getFiscalQuarterBounds(w.weekStart).key));
+      let fyBonus = 0;
+      qKeys.forEach(k => {
+        const sampleW = fyWeeks.find(w => getFiscalQuarterBounds(w.weekStart).key === k);
+        if (sampleW) fyBonus += getQuarterStats(sampleW.weekStart).comp;
+      });
+      document.getElementById('kpiFyTitle').textContent = `${fy.label} Cumulative`;
+      document.getElementById('kpiFyWrvu').textContent = fyWrvu.toFixed(2);
+      document.getElementById('kpiFyBonus').textContent = `$${Math.round(fyBonus).toLocaleString()} bonus`;
+
+      // Render Weekly Table
+      const tbody = document.getElementById('weeklyTableBody');
+      const emptyEl = document.getElementById('emptyState');
+      tbody.innerHTML = '';
+      if (filtered.length === 0) {
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        filtered.forEach(w => {
+          const qLabel = getFiscalQuarterBounds(w.weekStart).label;
+          const mLabel = new Date(w.weekStart + 'T12:00:00').toLocaleDateString('en-US', { month: 'short' });
+          const days = Number(w.days) || 4;
+          const perDay = days > 0 ? (Number(w.wrvu) / days) : 0;
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+          tr.innerHTML = `
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="text-xs font-semibold text-slate-900 tabular-nums">${w.weekStart} to ${w.weekEnd}</div>
+              ${w.note ? `<div class="text-[11px] text-slate-500 max-w-[180px] truncate">${w.note}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">${qLabel} · ${mLabel}</td>
+            <td class="py-2.5 px-3 text-right text-xs text-slate-600 tabular-nums">${days}</td>
+            <td class="py-2.5 px-3 text-right text-xs text-slate-600 tabular-nums">${perDay.toFixed(2)}</td>
+            <td class="py-2.5 px-3 text-right">
+              <input type="number" step="0.01" min="0" data-ws="${w.weekStart}" value="${Number(w.wrvu).toFixed(2)}" class="week-wrvu-edit w-24 text-right rounded border border-slate-300 px-2 py-1 text-xs font-semibold tabular-nums bg-white" />
+            </td>
+            <td class="py-2.5 px-3 text-right">
+              <button type="button" data-del-ws="${w.weekStart}" class="del-week-btn p-1 text-slate-400 hover:text-rose-600" title="Delete week">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Render Quarterly & Monthly Summary Tables
+      const qSeen = new Map();
+      const curQ = getFiscalQuarterBounds(TODAY_STR);
+      qSeen.set(curQ.key, curQ.start);
+      state.weeks.forEach(w => {
+        const q = getFiscalQuarterBounds(w.weekStart);
+        if (!qSeen.has(q.key)) qSeen.set(q.key, w.weekStart);
+      });
+      const qBody = document.getElementById('quarterlySummaryBody');
+      qBody.innerHTML = '';
+      Array.from(qSeen.values()).map(d => getQuarterStats(d)).sort((a, b) => b.start.localeCompare(a.start)).forEach(q => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 px-2.5 font-semibold text-slate-800">${q.label} <span class="font-normal text-slate-400">(${q.rangeLabel})</span></td>
+          <td class="py-2 px-2.5 text-right tabular-nums text-slate-700">${q.qWrvu.toFixed(2)}</td>
+          <td class="py-2 px-2.5 text-right tabular-nums text-slate-600">${q.rate === 0 ? '$0.00' : '$' + q.rate.toFixed(2)}</td>
+          <td class="py-2 px-2.5 text-right font-bold tabular-nums text-teal-700">$${Math.round(q.comp).toLocaleString()}</td>
+        `;
+        qBody.appendChild(tr);
+      });
+
+      const mMap = {};
+      state.weeks.forEach(w => {
+        const ym = w.weekStart.slice(0, 7);
+        if (!mMap[ym]) mMap[ym] = { ym, count: 0, wrvu: 0 };
+        mMap[ym].count += 1;
+        mMap[ym].wrvu += Number(w.wrvu) || 0;
+      });
+      const mBody = document.getElementById('monthlySummaryBody');
+      mBody.innerHTML = '';
+      const mRows = Object.values(mMap).sort((a, b) => b.ym.localeCompare(a.ym));
+      if (mRows.length === 0) {
+        mBody.innerHTML = '<tr><td colspan="3" class="py-3 px-2.5 text-center text-slate-400">No months logged yet</td></tr>';
+      } else {
+        mRows.forEach(m => {
+          const [y, mo] = m.ym.split('-').map(Number);
+          const lbl = new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="py-2 px-2.5 font-semibold text-slate-800">${lbl}</td>
+            <td class="py-2 px-2.5 text-right tabular-nums text-slate-600">${m.count}</td>
+            <td class="py-2 px-2.5 text-right font-semibold tabular-nums text-slate-900">${m.wrvu.toFixed(2)}</td>
+          `;
+          mBody.appendChild(tr);
+        });
+      }
+
+      // Render Weekly Chart
+      const chartWeeks = [...filtered].sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+      const baseWeeklyPace = Number((baseTier / 13).toFixed(2));
+      if (weeklyChartInstance) weeklyChartInstance.destroy();
+      weeklyChartInstance = new Chart(document.getElementById('weeklyChart'), {
+        type: 'bar',
+        data: {
+          labels: chartWeeks.length ? chartWeeks.map(w => w.weekStart.slice(5)) : ['No Data'],
+          datasets: [
+            { label: 'Employer wRVUs', data: chartWeeks.length ? chartWeeks.map(w => w.wrvu) : [0], backgroundColor: '#0d9488', borderRadius: 4 },
+            { label: '40% Base Pace', data: chartWeeks.length ? chartWeeks.map(() => baseWeeklyPace) : [baseWeeklyPace], type: 'line', borderColor: '#6366f1', borderDash: [4, 4], pointRadius: 0, borderWidth: 2 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      lucide.createIcons();
+    }
+
+    function renderProjections() {
+      const pace = Math.max(0, Number(document.getElementById('projPaceInput').value) || 0);
+      const daysPerWk = Math.max(1, Number(document.getElementById('projDaysPerWeek').value) || 4);
+      const weeksPerYr = Math.max(1, Number(document.getElementById('projWeeksPerYear').value) || 48);
+      const baseSalary = Math.max(0, Number(document.getElementById('projBaseSalary').value) || 0);
+
+      let annualWrvu = 0;
+      if (state.projBasis === 'daily') annualWrvu = pace * daysPerWk * weeksPerYr;
+      else if (state.projBasis === 'weekly') annualWrvu = pace * weeksPerYr;
+      else annualWrvu = pace * 12;
+
+      const qtrWrvu = annualWrvu / 4;
+      let qtrBonus = 0;
+      const breakdownRows = [];
+      if (state.settings.compMode === 'tiered') {
+        const sorted = [...(state.settings.tiers || [])].sort((a, b) => (a.max === null ? 1 : b.max === null ? -1 : Number(a.max) - Number(b.max)));
+        let remaining = qtrWrvu;
+        let prevMax = 0;
+        sorted.forEach(t => {
+          const tMax = (t.max === null || t.max === '') ? null : Number(t.max);
+          const tRate = Math.max(0, Number(t.rate) || 0);
+          const span = tMax === null ? Infinity : Math.max(0, tMax - prevMax);
+          const inTier = Math.min(remaining, span);
+          const bonus = inTier * tRate;
+          qtrBonus += bonus;
+          remaining -= inTier;
+          breakdownRows.push({ range: tMax === null ? `${prevMax.toLocaleString()}+` : `${prevMax.toLocaleString()} – ${tMax.toLocaleString()}`, rate: tRate, wrvu: inTier, bonus });
+          if (tMax !== null) prevMax = tMax;
+        });
+      } else {
+        const rate = Math.max(0, Number(state.settings.ratePerWrvu) || 0);
+        qtrBonus = qtrWrvu * rate;
+        breakdownRows.push({ range: 'All wRVUs (Flat)', rate, wrvu: qtrWrvu, bonus: qtrBonus });
+      }
+
+      const annualBonus = qtrBonus * 4;
+      const totalSalary = baseSalary + annualBonus;
+      const effRate = annualWrvu > 0 ? totalSalary / annualWrvu : 0;
+
+      document.getElementById('projQtrWrvu').textContent = qtrWrvu.toFixed(2);
+      document.getElementById('projAnnualWrvu').textContent = `${Math.round(annualWrvu).toLocaleString()} wRVU / year`;
+      document.getElementById('projQtrBonus').textContent = `$${Math.round(qtrBonus).toLocaleString()}`;
+      document.getElementById('projAnnualBonus').textContent = `$${Math.round(annualBonus).toLocaleString()} / year`;
+      document.getElementById('projTotalSalary').textContent = `$${Math.round(totalSalary).toLocaleString()}`;
+      document.getElementById('projEffRate').textContent = `$${effRate.toFixed(2)} / wRVU overall`;
+
+      const tbody = document.getElementById('projTierBreakdownBody');
+      tbody.innerHTML = '';
+      breakdownRows.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-medium text-slate-800 tabular-nums">${r.range}</td>
+          <td class="py-2 px-3 text-right tabular-nums text-slate-600">${r.rate === 0 ? 'Base ($0.00)' : '$' + r.rate.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right tabular-nums text-slate-700">${r.wrvu.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right font-semibold tabular-nums text-teal-700">$${Math.round(r.bonus).toLocaleString()}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['tracker', 'projections'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `tab-btn px-4 py-2.5 text-sm border-b-2 whitespace-nowrap ${active ? 'font-semibold border-teal-600 text-teal-700' : 'font-medium border-transparent text-slate-600 hover:text-slate-900'}`;
+      });
+      if (tabName === 'projections') renderProjections();
+    }
+
+    // Google Drive Sync
+    const DRIVE_SYNC_FILENAME = 'wrvu_weekly_sync.json';
+    function updateDriveUI(statusLabel, connected = false) {
+      document.getElementById('driveStatusDot').className = `w-2 h-2 rounded-full ${connected ? 'bg-teal-500' : 'bg-slate-300'}`;
+      const mStatus = document.getElementById('driveModalStatusText');
+      mStatus.textContent = statusLabel;
+      mStatus.className = `font-medium ${connected ? 'text-teal-700' : 'text-slate-500'}`;
+      document.getElementById('driveConnectedActions').classList.toggle('hidden', !connected);
+      try {
+        const ts = localStorage.getItem(STORAGE_KEY_DRIVE_SYNC);
+        document.getElementById('driveLastSyncText').textContent = ts ? new Date(ts).toLocaleString() : 'Never';
+      } catch (e) {}
+    }
+
+    async function findDriveSyncFile() {
+      const q = encodeURIComponent(`name='${DRIVE_SYNC_FILENAME}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
+        headers: { Authorization: `Bearer ${driveAccessToken}` }
+      });
+      if (res.status === 401) { driveAccessToken = null; updateDriveUI('Session expired', false); throw new Error('AUTH'); }
+      if (!res.ok) throw new Error('Drive search failed');
+      const json = await res.json();
+      return (json.files && json.files.length > 0) ? json.files[0] : null;
+    }
+
+    async function pushToDrive(silent = false) {
+      if (!driveAccessToken) return;
+      try {
+        if (!driveFileId) {
+          const existing = await findDriveSyncFile();
+          if (existing) driveFileId = existing.id;
+        }
+        let localMod = new Date().toISOString();
+        try { localMod = localStorage.getItem(STORAGE_KEY_LOCAL_MOD) || localMod; } catch (e) {}
+        const payload = JSON.stringify({ version: 1, updatedAt: localMod, weeks: state.weeks, settings: state.settings }, null, 2);
+        const boundary = '-------weekly_wrvu_boundary';
+        const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: DRIVE_SYNC_FILENAME, mimeType: 'application/json' })}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${payload}\r\n--${boundary}--`;
+        const url = driveFileId ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart` : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+        const res = await fetch(url, { method: driveFileId ? 'PATCH' : 'POST', headers: { Authorization: `Bearer ${driveAccessToken}`, 'Content-Type': `multipart/related; boundary=${boundary}` }, body });
+        if (!res.ok) throw new Error('Upload failed');
+        driveFileId = (await res.json()).id;
+        try { localStorage.setItem(STORAGE_KEY_DRIVE_SYNC, new Date().toISOString()); } catch (e) {}
+        updateDriveUI('Connected & synced', true);
+        if (!silent) showToast('Pushed to Google Drive', 'success');
+      } catch (err) {
+        if (!silent && err.message !== 'AUTH') showToast('Google Drive push failed', 'error');
+      }
+    }
+
+    async function pullFromDrive(silent = false) {
+      if (!driveAccessToken) return;
+      try {
+        const file = await findDriveSyncFile();
+        if (!file) { await pushToDrive(silent); return; }
+        driveFileId = file.id;
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, { headers: { Authorization: `Bearer ${driveAccessToken}` } });
+        if (!res.ok) throw new Error('Download failed');
+        const data = await res.json();
+        if (Array.isArray(data.weeks)) state.weeks = data.weeks;
+        if (data.settings) state.settings = { ...state.settings, ...data.settings };
+        saveWeeks(true);
+        saveSettings(true);
+        renderAll();
+        if (state.activeTab === 'projections') renderProjections();
+        try { localStorage.setItem(STORAGE_KEY_DRIVE_SYNC, new Date().toISOString()); } catch (e) {}
+        updateDriveUI('Connected & synced', true);
+        if (!silent) showToast('Pulled latest from Google Drive', 'success');
+      } catch (err) {
+        if (!silent && err.message !== 'AUTH') showToast('Google Drive pull failed', 'error');
+      }
+    }
+
+    async function smartSyncWithDrive() {
+      if (!driveAccessToken) return;
+      try {
+        const file = await findDriveSyncFile();
+        if (!file) { await pushToDrive(false); return; }
+        driveFileId = file.id;
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, { headers: { Authorization: `Bearer ${driveAccessToken}` } });
+        if (!res.ok) throw new Error('Download failed');
+        const remote = await res.json();
+        let localMod = '';
+        try { localMod = localStorage.getItem(STORAGE_KEY_LOCAL_MOD) || ''; } catch (e) {}
+        const rTime = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
+        const lTime = localMod ? Date.parse(localMod) : 0;
+        if (state.weeks.length === 0 || rTime > lTime) {
+          if (Array.isArray(remote.weeks)) state.weeks = remote.weeks;
+          if (remote.settings) state.settings = { ...state.settings, ...remote.settings };
+          saveWeeks(true);
+          saveSettings(true);
+          renderAll();
+          try { localStorage.setItem(STORAGE_KEY_DRIVE_SYNC, new Date().toISOString()); } catch (e) {}
+          updateDriveUI('Connected & synced', true);
+          showToast('Synced newer data from Google Drive', 'success');
+        } else {
+          await pushToDrive(false);
+        }
+      } catch (err) {
+        if (err.message !== 'AUTH') showToast('Google Drive sync failed', 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      document.getElementById('inputWeekDate').value = TODAY_STR;
+      renderAll();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+      document.getElementById('btnLogWeek').addEventListener('click', () => {
+        const dStr = document.getElementById('inputWeekDate').value || TODAY_STR;
+        const ws = getWeekStart(dStr);
+        const we = getWeekEnd(ws);
+        const wrvu = Number(document.getElementById('inputWeeklyWrvu').value);
+        const days = Math.max(0.5, Number(document.getElementById('inputClinicDays').value) || 4);
+        const note = document.getElementById('inputWeekNote').value.trim();
+        if (Number.isNaN(wrvu) || wrvu <= 0) { showToast('Enter a valid wRVU total', 'error'); return; }
+        const existingIdx = state.weeks.findIndex(w => w.weekStart === ws);
+        if (existingIdx >= 0) {
+          state.weeks[existingIdx] = { weekStart: ws, weekEnd: we, wrvu, days, note: note || state.weeks[existingIdx].note };
+        } else {
+          state.weeks.push({ weekStart: ws, weekEnd: we, wrvu, days, note });
+        }
+        document.getElementById('inputWeeklyWrvu').value = '';
+        document.getElementById('inputWeekNote').value = '';
+        saveWeeks();
+        renderAll();
+        showToast(`Saved week of ${ws} (${wrvu.toFixed(2)} wRVU)`, 'success');
+      });
+
+      document.getElementById('weeklyTableBody').addEventListener('change', (e) => {
+        if (!e.target.classList.contains('week-wrvu-edit')) return;
+        const ws = e.target.dataset.ws;
+        const val = Number(e.target.value);
+        const w = state.weeks.find(x => x.weekStart === ws);
+        if (w && !Number.isNaN(val) && val >= 0) {
+          w.wrvu = val;
+          saveWeeks();
+          renderAll();
+        }
+      });
+
+      document.getElementById('weeklyTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-del-ws]');
+        if (!btn) return;
+        state.weeks = state.weeks.filter(w => w.weekStart !== btn.dataset.delWs);
+        saveWeeks();
+        renderAll();
+        showToast('Week removed');
+      });
+
+      document.getElementById('filterRange').addEventListener('change', (e) => { state.filterRange = e.target.value; renderAll(); });
+
+      document.getElementById('btnLoadSample').addEventListener('click', () => {
+        const curQ = getFiscalQuarterBounds(TODAY_STR);
+        const start = new Date(curQ.start + 'T12:00:00');
+        const sampleTotals = [112.4, 121.8, 108.2, 126.5, 119.0, 129.4, 115.6, 124.2];
+        sampleTotals.forEach((val, idx) => {
+          const d = new Date(start.getTime() + idx * 7 * 86400000);
+          const ws = getWeekStart(d.toISOString().slice(0, 10));
+          if (!state.weeks.some(w => w.weekStart === ws)) {
+            state.weeks.push({ weekStart: ws, weekEnd: getWeekEnd(ws), wrvu: val, days: 4, note: `Sample Week ${idx + 1}` });
+          }
+        });
+        saveWeeks();
+        renderAll();
+        showToast('Loaded sample quarter weeks', 'success');
+      });
+
+      document.getElementById('btnClearAll').addEventListener('click', () => document.getElementById('modalConfirmClear').classList.replace('hidden', 'flex'));
+      document.getElementById('btnConfirmClear').addEventListener('click', () => {
+        state.weeks = [];
+        saveWeeks();
+        renderAll();
+        document.getElementById('modalConfirmClear').classList.replace('flex', 'hidden');
+        showToast('Weekly log cleared');
+      });
+
+      // Projections
+      document.querySelectorAll('.proj-basis-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.projBasis = btn.dataset.projBasis;
+          document.querySelectorAll('.proj-basis-btn').forEach(b => {
+            const active = b.dataset.projBasis === state.projBasis;
+            b.className = `proj-basis-btn py-1.5 px-2 rounded-md text-xs font-semibold transition ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+          });
+          document.getElementById('projPaceLabel').textContent = { daily: 'Estimated wRVUs per Clinic Day', weekly: 'Estimated wRVUs per Week', monthly: 'Estimated wRVUs per Month' }[state.projBasis];
+          renderProjections();
+        });
+      });
+      ['projPaceInput', 'projDaysPerWeek', 'projWeeksPerYear', 'projBaseSalary'].forEach(id => document.getElementById(id).addEventListener('input', renderProjections));
+      document.querySelectorAll('.proj-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const annual = Number(btn.dataset.projQtr) * 4;
+          const daysPerWk = Math.max(1, Number(document.getElementById('projDaysPerWeek').value) || 4);
+          const weeksPerYr = Math.max(1, Number(document.getElementById('projWeeksPerYear').value) || 48);
+          let pace = annual / 12;
+          if (state.projBasis === 'daily') pace = annual / (daysPerWk * weeksPerYr);
+          else if (state.projBasis === 'weekly') pace = annual / weeksPerYr;
+          document.getElementById('projPaceInput').value = pace.toFixed(2);
+          renderProjections();
+        });
+      });
+      document.getElementById('btnProjUseCurrent').addEventListener('click', () => {
+        if (state.weeks.length === 0) { showToast('Log at least one week first', 'error'); return; }
+        const avgWk = state.weeks.reduce((s, w) => s + Number(w.wrvu), 0) / state.weeks.length;
+        const daysPerWk = Math.max(1, Number(document.getElementById('projDaysPerWeek').value) || 4);
+        const weeksPerYr = Math.max(1, Number(document.getElementById('projWeeksPerYear').value) || 48);
+        let pace = avgWk;
+        if (state.projBasis === 'daily') pace = avgWk / daysPerWk;
+        else if (state.projBasis === 'monthly') pace = (avgWk * weeksPerYr) / 12;
+        document.getElementById('projPaceInput').value = pace.toFixed(2);
+        renderProjections();
+      });
+
+      // Settings Modal
+      let draftMode = 'tiered';
+      let draftTiers = [];
+      function syncModeUI() {
+        const isTiered = draftMode === 'tiered';
+        document.getElementById('panelFlatRate').classList.toggle('hidden', isTiered);
+        document.getElementById('panelTieredRate').classList.toggle('hidden', !isTiered);
+        document.getElementById('btnModeFlat').className = `py-1.5 px-3 rounded-md text-xs font-semibold transition ${!isTiered ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`;
+        document.getElementById('btnModeTiered').className = `py-1.5 px-3 rounded-md text-xs font-semibold transition ${isTiered ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`;
+      }
+      function renderTiers() {
+        const tbody = document.getElementById('tierRowsBody');
+        tbody.innerHTML = '';
+        let prev = 0;
+        draftTiers.forEach((t, idx) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td class="py-1.5 px-2.5 text-slate-500 tabular-nums">${prev.toLocaleString()}</td>
+            <td class="py-1.5 px-2.5"><input type="number" step="0.01" min="0" data-idx="${idx}" data-field="max" value="${t.max === null ? '' : t.max}" placeholder="∞" class="tier-inp w-24 rounded border border-slate-300 px-2 py-1 text-xs tabular-nums" /></td>
+            <td class="py-1.5 px-2.5"><input type="number" step="0.25" min="0" data-idx="${idx}" data-field="rate" value="${Number(t.rate).toFixed(2)}" class="tier-inp w-24 rounded border border-slate-300 px-2 py-1 text-xs tabular-nums" /></td>
+            <td class="py-1.5 px-2 text-right">${draftTiers.length > 1 ? `<button type="button" data-del-tier="${idx}" class="text-slate-400 hover:text-rose-600">✕</button>` : ''}</td>
+          `;
+          tbody.appendChild(tr);
+          if (t.max !== null && t.max !== '') prev = Number(t.max);
+        });
+      }
+      document.getElementById('btnModeFlat').addEventListener('click', () => { draftMode = 'flat'; syncModeUI(); });
+      document.getElementById('btnModeTiered').addEventListener('click', () => { draftMode = 'tiered'; syncModeUI(); });
+      document.getElementById('btnAddTier').addEventListener('click', () => {
+        const last = draftTiers[draftTiers.length - 1];
+        if (last && last.max === null) last.max = 1850;
+        draftTiers.push({ max: null, rate: 52 });
+        renderTiers();
+      });
+      document.getElementById('tierRowsBody').addEventListener('input', (e) => {
+        if (!e.target.classList.contains('tier-inp')) return;
+        const idx = Number(e.target.dataset.idx);
+        const f = e.target.dataset.field;
+        const v = e.target.value.trim();
+        draftTiers[idx][f] = f === 'max' ? (v === '' ? null : Math.max(0, Number(v))) : (v === '' ? 0 : Math.max(0, Number(v)));
+      });
+      document.getElementById('tierRowsBody').addEventListener('change', (e) => { if (e.target.dataset.field === 'max') renderTiers(); });
+      document.getElementById('tierRowsBody').addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-del-tier]');
+        if (!b) return;
+        draftTiers.splice(Number(b.dataset.delTier), 1);
+        renderTiers();
+      });
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        draftMode = state.settings.compMode || 'tiered';
+        draftTiers = state.settings.tiers.map(t => ({ ...t }));
+        document.getElementById('settingRate').value = state.settings.ratePerWrvu;
+        syncModeUI();
+        renderTiers();
+        document.getElementById('modalSettings').classList.replace('hidden', 'flex');
+      });
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        state.settings.compMode = draftMode;
+        state.settings.tiers = draftTiers;
+        state.settings.ratePerWrvu = Math.max(0, Number(document.getElementById('settingRate').value) || 0);
+        saveSettings();
+        renderAll();
+        if (state.activeTab === 'projections') renderProjections();
+        document.getElementById('modalSettings').classList.replace('flex', 'hidden');
+        showToast('Bonus tiers updated', 'success');
+      });
+
+      // CSV Export & Import
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const rows = [['Week_Of', 'Week_End', 'Employer_wRVU', 'Clinic_Days', 'Note']];
+        getFilteredWeeks().forEach(w => rows.push([w.weekStart, w.weekEnd, Number(w.wrvu).toFixed(2), w.days || 4, `"${(w.note || '').replace(/"/g, '""')}"`]));
+        const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `weekly_wrvu_log_${TODAY_STR}.csv`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('Exported CSV', 'success');
+      });
+      document.getElementById('btnOpenImport').addEventListener('click', () => document.getElementById('modalImport').classList.replace('hidden', 'flex'));
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = ev => { document.getElementById('importCsvText').value = ev.target.result; }; r.readAsText(f);
+      });
+      document.getElementById('btnRunImport').addEventListener('click', () => {
+        const lines = document.getElementById('importCsvText').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        let count = 0;
+        lines.forEach((line, idx) => {
+          if (idx === 0 && line.toLowerCase().startsWith('week')) return;
+          const p = line.split(',').map(x => x.trim().replace(/^"|"$/g, ''));
+          if (p.length < 2) return;
+          const ws = getWeekStart(p[0]);
+          const wrvu = Number(p[1]);
+          if (Number.isNaN(wrvu)) return;
+          const days = p[2] && !Number.isNaN(Number(p[2])) ? Number(p[2]) : 4;
+          const note = p[3] || '';
+          const ex = state.weeks.findIndex(w => w.weekStart === ws);
+          if (ex >= 0) state.weeks[ex] = { weekStart: ws, weekEnd: getWeekEnd(ws), wrvu, days, note };
+          else state.weeks.push({ weekStart: ws, weekEnd: getWeekEnd(ws), wrvu, days, note });
+          count++;
+        });
+        if (count > 0) { saveWeeks(); renderAll(); showToast(`Imported ${count} week(s)`, 'success'); }
+        else showToast('No valid rows found', 'error');
+        document.getElementById('modalImport').classList.replace('flex', 'hidden');
+      });
+
+      // Backup & Restore JSON
+      let pendingRestore = null;
+      document.getElementById('btnOpenBackup').addEventListener('click', () => { pendingRestore = null; document.getElementById('restoreFileInput').value = ''; document.getElementById('modalBackup').classList.replace('hidden', 'flex'); });
+      document.getElementById('btnDownloadBackup').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), weeks: state.weeks, settings: state.settings }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `weekly_wrvu_backup_${TODAY_STR}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('Backup downloaded', 'success');
+      });
+      document.getElementById('restoreFileInput').addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = ev => {
+          try { pendingRestore = JSON.parse(ev.target.result); showToast('Backup ready — click Restore', 'info'); }
+          catch (err) { showToast('Invalid JSON file', 'error'); }
+        }; r.readAsText(f);
+      });
+      document.getElementById('btnRestoreBackup').addEventListener('click', () => {
+        if (!pendingRestore || !Array.isArray(pendingRestore.weeks)) { showToast('Select a valid backup file', 'error'); return; }
+        state.weeks = pendingRestore.weeks;
+        if (pendingRestore.settings) state.settings = { ...state.settings, ...pendingRestore.settings };
+        saveWeeks(); saveSettings(); renderAll();
+        document.getElementById('modalBackup').classList.replace('flex', 'hidden');
+        showToast('Backup restored', 'success');
+      });
+
+      // Google Drive Sync Modal
+      document.getElementById('btnOpenDriveSync').addEventListener('click', () => {
+        try { document.getElementById('driveClientIdInput').value = localStorage.getItem(STORAGE_KEY_DRIVE_CID) || ''; } catch (e) {}
+        updateDriveUI(driveAccessToken ? 'Connected' : 'Not connected', Boolean(driveAccessToken));
+        document.getElementById('modalDriveSync').classList.replace('hidden', 'flex');
+      });
+      document.getElementById('btnDriveConnect').addEventListener('click', () => {
+        const cid = document.getElementById('driveClientIdInput').value.trim();
+        if (!cid || !cid.includes('.apps.googleusercontent.com')) { showToast('Enter a valid Google OAuth Client ID', 'error'); return; }
+        try { localStorage.setItem(STORAGE_KEY_DRIVE_CID, cid); } catch (e) {}
+        if (!window.google?.accounts?.oauth2) { showToast('Google Sign-In unavailable', 'error'); return; }
+        const client = google.accounts.oauth2.initTokenClient({
+          client_id: cid,
+          scope: 'https://www.googleapis.com/auth/drive.file',
+          callback: (resp) => {
+            if (resp.error || !resp.access_token) { showToast('Sign-in cancelled', 'error'); return; }
+            driveAccessToken = resp.access_token;
+            updateDriveUI('Connected — syncing...', true);
+            smartSyncWithDrive();
+          }
+        });
+        client.requestAccessToken({ prompt: '' });
+      });
+      document.getElementById('btnDrivePush').addEventListener('click', () => pushToDrive(false));
+      document.getElementById('btnDrivePull').addEventListener('click', () => pullFromDrive(false));
+
+      document.querySelectorAll('.close-modal').forEach(btn => btn.addEventListener('click', () => btn.closest('.fixed').classList.replace('flex', 'hidden')));
+    });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./service-worker.js').catch(() => {}); });
+    }
+  </script>
+</body>
+</html>
